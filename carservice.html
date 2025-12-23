@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Car Service Tracking & Booking Management</title>
+  <style>
+    :root{
+      --bg:#f4f6fb; --card:#ffffff; --muted:#6b7280; --accent:#2b6cb0; --success:#16a34a; --danger:#dc2626;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(11,15,30,0.06);
+      font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef3fb);min-height:100vh;color:#0f172a}
+
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:1.15rem}
+    p.lead{margin:0;color:var(--muted);font-size:0.9rem}
+
+    .container{max-width:1100px;margin:18px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+
+    /* Left column - main */
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+    .form-row{display:flex;gap:10px;margin-bottom:10px}
+    label{font-size:0.85rem;color:var(--muted);display:block;margin-bottom:6px}
+    input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;background:transparent}
+    button.primary{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:10px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px;cursor:pointer}
+
+    /* Booking list */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:0.95rem}
+    th{color:var(--muted);font-weight:600}
+    .status{padding:6px 8px;border-radius:999px;font-size:0.8rem;color:white;display:inline-block}
+    .st-booked{background:#2563eb}
+    .st-inprogress{background:#f59e0b}
+    .st-completed{background:var(--success)}
+    .st-cancel{background:var(--danger)}
+
+    /* Right column - tracker + filters */
+    .small{font-size:0.9rem;color:var(--muted)}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+    /* timeline */
+    .timeline{display:flex;flex-direction:column;gap:12px}
+    .step{display:flex;gap:12px;align-items:flex-start}
+    .dot{width:12px;height:12px;border-radius:50%;background:#94a3b8;margin-top:6px}
+    .step h4{margin:0;font-size:0.95rem}
+    .step p{margin:0;color:var(--muted);font-size:0.85rem}
+
+    /* responsive */
+    @media (max-width:980px){
+      .grid{grid-template-columns:1fr;}
+      header{padding:12px}
+      .container{padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CS</div>
+      <div>
+        <h1>Car Service Manager</h1>
+        <p class="lead">Booking • Tracking • Status updates</p>
+      </div>
+    </div>
+    <div class="small">Admin panel — Local demo</div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <div class="card">
+          <h3>New Booking</h3>
+          <form id="bookingForm">
+            <div class="form-row">
+              <div style="flex:1">
+                <label for="customer">Customer name</label>
+                <input id="customer" required placeholder="e.g. Rahul Sharma" />
+              </div>
+              <div style="width:140px">
+                <label for="phone">Phone</label>
+                <input id="phone" placeholder="+91 98765..." />
+              </div>
+            </div>
+            <div class="form-row">
+              <div style="flex:1">
+                <label for="vehicle">Vehicle (make / model)</label>
+                <input id="vehicle" placeholder="e.g. Maruti Alto" />
+              </div>
+              <div style="width:140px">
+                <label for="date">Date</label>
+                <input id="date" type="date" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div style="flex:1">
+                <label for="service">Service Type</label>
+                <select id="service">
+                  <option>General Service</option>
+                  <option>Engine Check</option>
+                  <option>AC Service</option>
+                  <option>Brake Repair</option>
+                  <option>Full Inspection</option>
+                </select>
+              </div>
+              <div style="width:160px">
+                <label for="status">Initial status</label>
+                <select id="status"><option>Booked</option><option>In Progress</option><option>Completed</option></select>
+              </div>
+            </div>
+            <div style="margin-bottom:12px">
+              <label for="notes">Notes</label>
+              <textarea id="notes" rows="2" placeholder="Any extra info..."></textarea>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" class="ghost" id="resetBtn">Reset</button>
+              <button class="primary" id="addBtn">Add Booking</button>
+            </div>
+          </form>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card">
+          <h3>Bookings</h3>
+          <div style="margin:8px 0" class="small">Showing <span id="count">0</span> bookings</div>
+          <div style="overflow:auto;max-height:360px">
+            <table id="bookingsTable">
+              <thead>
+                <tr><th>#</th><th>Customer</th><th>Vehicle</th><th>Date</th><th>Service</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h3>Filters & Quick actions</h3>
+          <div class="filters">
+            <select id="filterStatus">
+              <option value="">All statuses</option>
+              <option value="Booked">Booked</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+            <input id="search" placeholder="Search customer or vehicle" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="ghost" id="exportBtn">Export CSV</button>
+            <button class="ghost" id="seedBtn">Load sample</button>
+            <button class="primary" id="clearBtn">Clear All</button>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h3>Tracker</h3>
+          <p class="small">Select a booking to see progress timeline</p>
+          <div id="tracker" class="timeline">
+            <div class="step"><div class="dot"></div><div><h4>No booking selected</h4><p>Select a booking from the list to view timeline.</p></div></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // Simple local-only booking manager with localStorage persistence
+    const KEY = 'car_service_bookings_v1';
+    let bookings = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+    // helpers
+    const $ = id => document.getElementById(id);
+    const tbody = document.querySelector('#bookingsTable tbody');
+    const count = $('count');
+
+    function uid(){return 'b_'+Math.random().toString(36).slice(2,9)}
+
+    function save(){ localStorage.setItem(KEY, JSON.stringify(bookings)); }
+
+    function render(){
+      const statusFilter = $('filterStatus').value.toLowerCase();
+      const q = $('search').value.trim().toLowerCase();
+      tbody.innerHTML='';
+      let visible = bookings.filter(b => {
+        if(statusFilter && b.status.toLowerCase() !== statusFilter) return false;
+        if(q){
+          const hay = (b.customer+ ' ' + b.vehicle + ' ' + b.service).toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      visible.forEach((b,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i+1}</td>
+          <td>${escapeHtml(b.customer)}<div class="small">${b.phone||''}</div></td>
+          <td>${escapeHtml(b.vehicle)}</td>
+          <td>${b.date||''}</td>
+          <td>${escapeHtml(b.service)}</td>
+          <td><span class="status ${statusClass(b.status)}">${b.status}</span></td>
+          <td>
+            <button class="ghost" data-id="${b.id}" onclick="selectBooking('${b.id}')">View</button>
+            <button class="ghost" data-id="${b.id}" onclick="changeStatusPrompt('${b.id}')">Change</button>
+            <button class="ghost" data-id="${b.id}" onclick="removeBooking('${b.id}')">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+      count.textContent = bookings.length;
+    }
+
+    function statusClass(s){
+      if(!s) return '';
+      return s.toLowerCase().includes('complete') ? 'st-completed' : s.toLowerCase().includes('progress') ? 'st-inprogress' : s.toLowerCase().includes('cancel') ? 'st-cancel' : 'st-booked';
+    }
+
+    function escapeHtml(t){ return String(t||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+    // form actions
+    document.getElementById('addBtn').addEventListener('click', e=>{
+      e.preventDefault();
+      const b={
+        id: uid(),
+        customer: $('customer').value || 'Unknown',
+        phone: $('phone').value||'',
+        vehicle: $('vehicle').value||'',
+        date: $('date').value||new Date().toISOString().slice(0,10),
+        service: $('service').value||'General Service',
+        notes: $('notes').value||'',
+        status: $('status').value||'Booked',
+        history: [{at:new Date().toISOString(), status: $('status').value||'Booked', note: 'Created'}]
+      };
+      bookings.unshift(b);
+      save(); render();
+      document.getElementById('bookingForm').reset();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', ()=>document.getElementById('bookingForm').reset());
+    document.getElementById('filterStatus').addEventListener('change', render);
+    document.getElementById('search').addEventListener('input', render);
+
+    function selectBooking(id){
+      const b = bookings.find(x=>x.id===id);
+      const tracker = $('tracker');
+      if(!b){ tracker.innerHTML = '<div class="step"><div class="dot"></div><div><h4>Booking not found</h4></div></div>'; return; }
+      // build timeline from history
+      tracker.innerHTML = '';
+      b.history = b.history || [];
+      b.history.forEach(h=>{
+        const el = document.createElement('div'); el.className='step';
+        const dot = document.createElement('div'); dot.className='dot';
+        const right = document.createElement('div');
+        const time = new Date(h.at).toLocaleString();
+        right.innerHTML = `<h4>${escapeHtml(h.status)}</h4><p class="small">${time} — ${escapeHtml(h.note||'')}</p>`;
+        el.appendChild(dot); el.appendChild(right);
+        tracker.appendChild(el);
+      });
+      // quick actions
+      const quick = document.createElement('div'); quick.style.marginTop='12px';
+      quick.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" onclick="promptChange('${b.id}','In Progress')">Mark In Progress</button><button class="ghost" onclick="promptChange('${b.id}','Completed')">Mark Completed</button><button class="ghost" onclick="promptChange('${b.id}','Cancelled')">Cancel</button></div>`;
+      tracker.appendChild(quick);
+    }
+
+    function changeStatusPrompt(id){
+      const s = prompt('Enter new status (Booked / In Progress / Completed / Cancelled)');
+      if(!s) return;
+      promptChange(id, s);
+    }
+
+    function promptChange(id, newStatus){
+      const b = bookings.find(x=>x.id===id); if(!b) return alert('Not found');
+      const note = prompt('Optional note for this status change','');
+      b.status = newStatus;
+      b.history = b.history || [];
+      b.history.unshift({at:new Date().toISOString(), status:newStatus, note: note||('Status changed to '+newStatus)});
+      save(); render(); selectBooking(id);
+    }
+
+    function removeBooking(id){ if(!confirm('Delete booking?')) return; bookings = bookings.filter(x=>x.id!==id); save(); render(); $('tracker').innerHTML = '<div class="step"><div class="dot"></div><div><h4>No booking selected</h4><p>Select a booking from the list to view timeline.</p></div></div>'; }
+
+    // utilities
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const csv = toCSV(bookings);
+      const blob = new Blob([csv],{type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='bookings.csv'; a.click();
+    });
+
+    function toCSV(arr){
+      const keys = ['id','customer','phone','vehicle','date','service','status','notes'];
+      const lines = [keys.join(',')];
+      arr.forEach(o=>{ lines.push(keys.map(k=> '"'+String((o[k]||'')).replace(/"/g,'""')+'"').join(',')) });
+      return lines.join('\n');
+    }
+
+    document.getElementById('seedBtn').addEventListener('click', ()=>{
+      if(!confirm('Load 4 sample bookings? This will prepend them to list.')) return;
+      const sample = [
+        {id:uid(), customer:'Ramesh Kumar', phone:'+91 9876500011', vehicle:'Hyundai i20', date:'2025-12-12', service:'Full Inspection', status:'Booked', notes:'Customer prefers morning', history:[{at:new Date().toISOString(),status:'Booked',note:'Sample'}]},
+        {id:uid(), customer:'Sonia Patel', phone:'+91 9988776655', vehicle:'Maruti Swift', date:'2025-12-11', service:'AC Service', status:'In Progress', notes:'AC leaking', history:[{at:new Date().toISOString(),status:'Booked',note:'Sample'},{at:new Date().toISOString(),status:'In Progress',note:'Technician assigned'}]},
+        {id:uid(), customer:'Arjun Mehra', phone:'+91 9012345678', vehicle:'Honda City', date:'2025-12-10', service:'Brake Repair', status:'Completed', notes:'Replaced brake pads', history:[{at:new Date().toISOString(),status:'Booked',note:'Sample'},{at:new Date().toISOString(),status:'Completed',note:'Work done'}]},
+        {id:uid(), customer:'Priya Singh', phone:'+91 9123456780', vehicle:'Tata Nexon', date:'2025-12-15', service:'Engine Check', status:'Booked', notes:'Check engine noise', history:[{at:new Date().toISOString(),status:'Booked',note:'Sample'}]}
+      ];
+      bookings = sample.concat(bookings); save(); render();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', ()=>{ if(!confirm('Clear ALL bookings?')) return; bookings=[]; save(); render(); $('tracker').innerHTML = '<div class="step"><div class="dot"></div><div><h4>No booking selected</h4><p>Select a booking from the list to view timeline.</p></div></div>'; });
+
+    // initial render
+    render();
+
+    // small polyfill: expose some functions to global for inline handlers
+    window.selectBooking = selectBooking;
+    window.changeStatusPrompt = changeStatusPrompt;
+    window.removeBooking = removeBooking;
+    window.promptChange = promptChange;
+
+  </script>
+</body>
+</html>
