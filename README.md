@@ -19,14 +19,3 @@ HTML5 – Structure
 CSS3 – Styling & responsive design
 JavaScript (Vanilla JS) – Functionality
 LocalStorage – Data storage (no backend)
-
-
-
-
-
-
-
-
-
-
-Just tell me 😊
